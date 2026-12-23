@@ -114,6 +114,25 @@ class ParametersTab(QWidget):
         self.dustCorrection.setChecked(self.state.get('dustCorrection', True))
         preprocForm.addRow(self.dustCorrection)
 
+        self.skipFirstFrame = QCheckBox('Exclude first frame (e.g. condensation)')
+        self.skipFirstFrame.setChecked(self.state.get('skipFirstFrame', False))
+        self.skipFirstFrame.setToolTip(
+            'Drops the first image of every well before any processing, so it is '
+            'not used for registration, dust correction, the OD reference, the '
+            'embeddings or any other output. Frame 0 is then the second image.'
+        )
+        preprocForm.addRow(self.skipFirstFrame)
+
+        self.blankNFrames = QSpinBox()
+        self.blankNFrames.setRange(1, 99)
+        self.blankNFrames.setValue(self.state.get('blankNFrames', 5))
+        self.blankNFrames.setToolTip(
+            'How many of the earliest frames are averaged as the no-biofilm '
+            'reference for biomass, counted after any excluded first frame. '
+            'Does not affect the embeddings.'
+        )
+        preprocForm.addRow('Reference frames (biomass):', self.blankNFrames)
+
         preprocGroup.setLayout(preprocForm)
         layout.addWidget(preprocGroup)
 
@@ -350,6 +369,10 @@ class ParametersTab(QWidget):
             lambda v: self.state.set('fixedThresh', v))
         self.dustCorrection.toggled.connect(
             lambda v: self.state.set('dustCorrection', v))
+        self.skipFirstFrame.toggled.connect(
+            lambda v: self.state.set('skipFirstFrame', v))
+        self.blankNFrames.valueChanged.connect(
+            lambda v: self.state.set('blankNFrames', v))
         self.fftStride.valueChanged.connect(
             lambda v: self.state.set('fftStride', v))
         self.downsample.valueChanged.connect(
@@ -496,6 +519,7 @@ class ParametersTab(QWidget):
     def refreshFromState(self):
         widgets = [
             self.saveOverlays, self.dustCorrection,
+            self.skipFirstFrame, self.blankNFrames,
             self.saveRegistered, self.saveProcessed, self.saveMasks, self.copyRaw,
             self.blockDiam, self.fixedThresh,
             self.fftStride, self.downsample, self.shiftThresh, self.workers,
@@ -508,6 +532,8 @@ class ParametersTab(QWidget):
 
         self.saveOverlays.setChecked(self.state.get('saveOverlays', True))
         self.dustCorrection.setChecked(self.state.get('dustCorrection', True))
+        self.skipFirstFrame.setChecked(self.state.get('skipFirstFrame', False))
+        self.blankNFrames.setValue(self.state.get('blankNFrames', 5))
         self.saveRegistered.setChecked(self.state.get('saveRegistered', True))
         self.saveProcessed.setChecked(self.state.get('saveProcessed', True))
         self.saveMasks.setChecked(self.state.get('saveMasks', True))

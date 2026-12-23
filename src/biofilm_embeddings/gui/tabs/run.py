@@ -64,13 +64,17 @@ _paramKeys = [
     'blockDiam', 'fixedThresh', 'dustCorrection',
     'shiftThresh', 'fftStride', 'downsample',
     'magnification', 'magParams',
+    'skipFirstFrame', 'blankNFrames',
 ]
+
+# run_params.json files written before these keys existed used these values
+_paramDefaults = {'skipFirstFrame': False, 'blankNFrames': 5}
 
 _runParamsFile = 'run_params.json'
 
 
 def _extractRunParams(state):
-    return {k: state.get(k) for k in _paramKeys}
+    return {k: state.get(k, _paramDefaults.get(k)) for k in _paramKeys}
 
 
 def _saveRunParams(outdir, params):
@@ -96,14 +100,17 @@ def _paramsMatch(saved, current):
 
     Strict `saved == current` would break cross-GUI resume because the two
     GUIs historically wrote slightly different key sets. We only care that
-    every key in `current` exists in `saved` with the same value. Extra keys
+    every key in `current` exists in `saved` with the same value (keys newer
+    than the saved file count as their `_paramDefaults` value). Extra keys
     in `saved` (e.g. left over from old runs that tracked `copyRaw`) are
     ignored.
     """
     if not isinstance(saved, dict):
         return False
     for k, v in current.items():
-        if k not in saved or saved[k] != v:
+        if k not in saved and k not in _paramDefaults:
+            return False
+        if saved.get(k, _paramDefaults.get(k)) != v:
             return False
     return True
 
@@ -163,6 +170,8 @@ def _processOneWell(platePath, outdir, wellId, wellFiles, params):
             downsample=params.get('downsample', 4),
             skipOverlay=not params.get('saveOverlays', True),
             workers=1,
+            blankNFrames=int(params.get('blankNFrames', 5)),
+            skipFrames=int(bool(params.get('skipFirstFrame', False))),
         )
         del stack
 
@@ -264,6 +273,9 @@ class ProcessingWorker(QObject):
         self.overallProgress.emit(0, 1, 'Starting…')
 
         runParams = _extractRunParams(s)
+        if runParams['skipFirstFrame']:
+            self.log.emit('Excluding the first image of every well; frame 0 in all '
+                          'outputs is the second image.')
         plateIdx = 0
         diskAbort = False
 
@@ -499,6 +511,8 @@ class ProcessingWorker(QObject):
             'blockDiam': state['blockDiam'],
             'fixedThresh': state['fixedThresh'],
             'dustCorrection': state['dustCorrection'],
+            'skipFirstFrame': state.get('skipFirstFrame', False),
+            'blankNFrames': state.get('blankNFrames', 5),
             'shiftThresh': state['shiftThresh'],
             'fftStride': state.get('fftStride', 1),
             'downsample': state.get('downsample', 4),

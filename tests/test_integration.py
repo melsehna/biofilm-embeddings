@@ -33,7 +33,7 @@ def test_timelapse_signature_contract():
     passed = {  # mirror of gui/tabs/run.py:_processOneWell's call
         'images', 'blockDiameter', 'ntimepoints', 'shiftThresh', 'fixedThresh',
         'dustCorrection', 'outdir', 'filename', 'imageRecords', 'fftStride',
-        'downsample', 'skipOverlay', 'workers',
+        'downsample', 'skipOverlay', 'workers', 'blankNFrames', 'skipFrames',
     }
     missing = passed - have
     assert not missing, (

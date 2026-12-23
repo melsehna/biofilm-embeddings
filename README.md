@@ -4,7 +4,7 @@ PySide6 GUI for biofilm phenotyping with frozen DINOv2 ViT embeddings.
 
 Two phases, one window:
 
-1. **Image processing.** Raw Cytation TIFFs become registered, segmented `_processed.tif` stacks. The processing engine is **not** a copy — it's `biofilm-processing` itself, vendored as a pinned git submodule (`external/biofilm-processing` @ v0.5.0) so the render is byte-for-byte identical and never drifts under the embeddings.
+1. **Image processing.** Raw Cytation TIFFs become registered, segmented `_processed.tif` stacks. The processing engine is **not** a copy — it's `biofilm-processing` itself, vendored as a pinned git submodule (`external/biofilm-processing` @ v1.2.0) so the render is byte-for-byte identical and never drifts under the embeddings.
 2. **DINOv2 ViT embedding extraction.** Frozen DINOv2-B/14 runs over every processed well, producing per-frame CLS and pooled patch tokens for downstream trajectory analysis (fPCA, UMAP, path signatures).
 
 The two phases are separate buttons. Process now, extract later. Re-extract with a different model without reprocessing.
@@ -29,18 +29,18 @@ Or the same steps by hand (the order matters):
 ```bash
 git clone --recurse-submodules git@github.com:melsehna/biofilm-embeddings.git
 cd biofilm-embeddings
-git submodule update --init --recursive      # populate external/biofilm-processing @ v0.5.0
+git submodule update --init --recursive      # populate external/biofilm-processing @ v1.2.0
 pip install -e external/biofilm-processing   # the pinned engine, FIRST
 pip install -e .                             # then this package
 ```
 
-The submodule is pinned (`biofilm-processing==0.5.0`) on purpose: the render is frozen at
+The submodule is pinned (`biofilm-processing==1.2.0`) on purpose: the render is frozen at
 that tag so embeddings stay comparable across batches. To upgrade deliberately, advance the
 submodule to a newer tag and bump the `==` pin in `pyproject.toml` in the same commit.
 
 ### Install troubleshooting
 
-- **`ERROR: No matching distribution found for biofilm-processing==0.5.0`** — you ran
+- **`ERROR: No matching distribution found for biofilm-processing==1.2.0`** — you ran
   `pip install -e .` before installing the engine. `biofilm-processing` isn't on PyPI; run
   `bash scripts/setup.sh` (or `pip install -e external/biofilm-processing` first).
 - **`external/biofilm-processing does not appear to be a Python project`** — the submodule
@@ -136,8 +136,12 @@ Re-run the installer after converting. To remove later, delete `biofilm-embeddin
 
 This repo layers the DINOv2 + dataset code (originally prototyped in `~/embeddings/`) on top
 of `~/biofilm-processing`, which it imports directly via a pinned git submodule
-(`external/biofilm-processing` @ v0.5.0) rather than copying. Processing is therefore a single
+(`external/biofilm-processing` @ v1.2.0) rather than copying. Processing is therefore a single
 source of truth: `biofilm_embeddings` ships only the GUI + embeddings layer and calls
 `multiWellAnalysis.processing` from the submodule, so the `_processed.tif` render can never
 diverge from upstream. Colony tracking, whole-image, and intensity feature extraction live in
 `biofilm-processing` and are out of scope here.
+
+## Frame selection
+
+In the Parameters tab: **Exclude first frame** drops the first image of every well before any processing (e.g. condensation), so frame 0 in every output, including the embeddings, is the second image. **Reference frames (biomass)** sets how many of the earliest frames are averaged as the OD reference (default 5); it does not affect the embeddings. Use the same first-frame setting for every plate you embed together.

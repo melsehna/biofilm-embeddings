@@ -338,8 +338,9 @@ class TestWellTab(QWidget):
                     return
 
                 ntimepoints = stack.shape[2]
+                skipFrames = int(bool(s.get('skipFirstFrame', False)))
                 self._runProgress.emit('Processing', 1, 4)
-                self._runLog.emit(f'Processing {ntimepoints} frames…')
+                self._runLog.emit(f'Processing {ntimepoints - skipFrames} frames…')
 
                 with tempfile.TemporaryDirectory() as tmpdir:
                     masks, biomass, _ = timelapseProcessing(
@@ -357,6 +358,8 @@ class TestWellTab(QWidget):
                         skipOverlay=True,
                         workers=1,
                         progressFn=lambda msg: self._runLog.emit(f'  {msg}'),
+                        blankNFrames=int(s.get('blankNFrames', 5)),
+                        skipFrames=skipFrames,
                     )
 
                     procDir = os.path.join(tmpdir, 'processedImages')
@@ -367,7 +370,7 @@ class TestWellTab(QWidget):
                     if processed.ndim == 3 and processed.shape[0] < processed.shape[1]:
                         processed = np.transpose(processed, (1, 2, 0))
 
-                    registeredRaw = tifffile.imread(rawPath) if os.path.exists(rawPath) else stack
+                    registeredRaw = tifffile.imread(rawPath) if os.path.exists(rawPath) else stack[..., skipFrames:]
                     if registeredRaw.ndim == 3 and registeredRaw.shape[0] < registeredRaw.shape[1]:
                         registeredRaw = np.transpose(registeredRaw, (1, 2, 0))
 
